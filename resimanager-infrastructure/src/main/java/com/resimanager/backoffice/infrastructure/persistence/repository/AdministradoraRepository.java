@@ -28,8 +28,8 @@ public interface AdministradoraRepository extends JpaRepository<Administradora, 
             SELECT a FROM Administradora a
             WHERE (:estatus IS NULL OR a.admSts = :estatus)
               AND (:search IS NULL
-                   OR LOWER(a.admNombre) LIKE LOWER(CONCAT('%', :search, '%'))
-                   OR LOWER(a.admDocIdent) LIKE LOWER(CONCAT('%', :search, '%')))
+                   OR LOWER(a.admNombre) LIKE LOWER(CONCAT('%', CAST(:search AS string), '%'))
+                   OR LOWER(a.admDocIdent) LIKE LOWER(CONCAT('%', CAST(:search AS string), '%')))
             ORDER BY a.admNombre
             """)
     Page<Administradora> findAllWithFilters(@Param("estatus") String estatus,

@@ -21,7 +21,7 @@ public interface PropiedadRepository extends JpaRepository<Propiedad, Integer> {
             SELECT p FROM Propiedad p
             WHERE (:estatus IS NULL OR p.ppSts = :estatus)
               AND (:conjuntoId IS NULL OR p.ppConjId = :conjuntoId)
-              AND (:search IS NULL OR LOWER(p.ppNumero) LIKE LOWER(CONCAT('%', :search, '%')))
+              AND (:search IS NULL OR LOWER(p.ppNumero) LIKE LOWER(CONCAT('%', CAST(:search AS string), '%')))
             ORDER BY p.ppConjId, p.ppNumero
             """)
     Page<Propiedad> findAllWithFilters(@Param("estatus") String estatus,

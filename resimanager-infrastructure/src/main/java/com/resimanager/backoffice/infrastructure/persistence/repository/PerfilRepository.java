@@ -49,7 +49,7 @@ public interface PerfilRepository extends JpaRepository<Perfil, Integer> {
      * @param pageable Pagination
      * @return Page of profiles
      */
-    @Query("SELECT p FROM Perfil p WHERE LOWER(p.prfNombre) LIKE LOWER(CONCAT('%', :nombre, '%'))")
+    @Query("SELECT p FROM Perfil p WHERE LOWER(p.prfNombre) LIKE LOWER(CONCAT('%', CAST(:nombre AS string), '%'))")
     Page<Perfil> searchByNombre(@Param("nombre") String nombre, Pageable pageable);
     
     /**
@@ -64,8 +64,8 @@ public interface PerfilRepository extends JpaRepository<Perfil, Integer> {
         SELECT p FROM Perfil p 
         WHERE (:estatus IS NULL OR p.prfSts = :estatus)
         AND (:nivel IS NULL OR p.prfNivel = :nivel)
-        AND (:search IS NULL OR LOWER(p.prfNombre) LIKE LOWER(CONCAT('%', :search, '%'))
-                              OR LOWER(p.prfDescrip) LIKE LOWER(CONCAT('%', :search, '%')))
+        AND (:search IS NULL OR LOWER(p.prfNombre) LIKE LOWER(CONCAT('%', CAST(:search AS string), '%'))
+                              OR LOWER(p.prfDescrip) LIKE LOWER(CONCAT('%', CAST(:search AS string), '%')))
         ORDER BY p.prfNivel ASC, p.prfNombre ASC
     """)
     Page<Perfil> findWithFilters(

@@ -56,10 +56,10 @@ public interface PersonaRepository extends JpaRepository<Persona, Integer> {
             SELECT p FROM Persona p
             WHERE (:estatus IS NULL OR p.perSts = :estatus)
             AND (:search IS NULL OR
-                 LOWER(p.perNombre) LIKE LOWER(CONCAT('%', :search, '%')) OR
-                 LOWER(p.perApellido) LIKE LOWER(CONCAT('%', :search, '%')) OR
-                 LOWER(p.perDocIdent) LIKE LOWER(CONCAT('%', :search, '%')) OR
-                 LOWER(p.perEMail) LIKE LOWER(CONCAT('%', :search, '%')))
+                 LOWER(p.perNombre) LIKE LOWER(CONCAT('%', CAST(:search AS string), '%')) OR
+                 LOWER(p.perApellido) LIKE LOWER(CONCAT('%', CAST(:search AS string), '%')) OR
+                 LOWER(p.perDocIdent) LIKE LOWER(CONCAT('%', CAST(:search AS string), '%')) OR
+                 LOWER(p.perEMail) LIKE LOWER(CONCAT('%', CAST(:search AS string), '%')))
             ORDER BY p.perNombre, p.perApellido
             """)
     Page<Persona> findAllWithFilters(

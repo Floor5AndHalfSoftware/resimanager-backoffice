@@ -28,8 +28,8 @@ public interface ConjuntoRepository extends JpaRepository<Conjunto, Integer> {
             SELECT c FROM Conjunto c
             WHERE (:estatus IS NULL OR c.conjSts = :estatus)
               AND (:search IS NULL
-                   OR LOWER(c.conjNombre) LIKE LOWER(CONCAT('%', :search, '%'))
-                   OR LOWER(c.conjDocIdent) LIKE LOWER(CONCAT('%', :search, '%')))
+                   OR LOWER(c.conjNombre) LIKE LOWER(CONCAT('%', CAST(:search AS string), '%'))
+                   OR LOWER(c.conjDocIdent) LIKE LOWER(CONCAT('%', CAST(:search AS string), '%')))
             ORDER BY c.conjNombre
             """)
     Page<Conjunto> findAllWithFilters(@Param("estatus") String estatus,
