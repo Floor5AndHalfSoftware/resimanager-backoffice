@@ -18,6 +18,12 @@ public interface PersonaRepositoryPort {
 
     Optional<Persona> buscarPorUsuarioOEmail(String usuario, String email);
 
+    boolean existePorDocumento(String documento);
+
+    boolean existePorUsuario(String usuario);
+
+    boolean existePorEmail(String email);
+
     ResultadoPaginado<Persona> buscarConFiltros(Estatus estatus, String busqueda, int pagina, int limite);
 
     List<Persona> buscarActivasPorIds(List<Integer> ids);

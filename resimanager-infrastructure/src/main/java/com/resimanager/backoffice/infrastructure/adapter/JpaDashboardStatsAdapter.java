@@ -7,6 +7,8 @@ import com.resimanager.backoffice.infrastructure.persistence.repository.Conjunto
 import com.resimanager.backoffice.infrastructure.persistence.repository.PersonaRepository;
 import com.resimanager.backoffice.infrastructure.persistence.repository.PropiedadRepository;
 import com.resimanager.backoffice.infrastructure.persistence.repository.PropietarioRepository;
+import com.resimanager.backoffice.infrastructure.persistence.repository.FacturaRepository;
+import com.resimanager.backoffice.domain.model.enums.EstadoFactura;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -19,6 +21,7 @@ public class JpaDashboardStatsAdapter implements DashboardStatsRepositoryPort {
     private final PersonaRepository personaRepository;
     private final PropiedadRepository propiedadRepository;
     private final PropietarioRepository propietarioRepository;
+    private final FacturaRepository facturaRepository;
 
     @Override
     public DashboardStats obtenerEstadisticas() {
@@ -27,9 +30,12 @@ public class JpaDashboardStatsAdapter implements DashboardStatsRepositoryPort {
                 conjuntoRepository.countByConjSts("A"),
                 personaRepository.countByPerSts("A"),
                 propiedadRepository.countByPpSts("A"),
-                propietarioRepository.countByPptSts("A"),
-                156, 98, 58,
-                23, 8, 15
+                propietarioRepository.countBySts("A"),
+                facturaRepository.count(),
+                facturaRepository.countByEstado(EstadoFactura.PAGADA),
+                facturaRepository.countByEstado(EstadoFactura.EMITIDA)
+                        + facturaRepository.countByEstado(EstadoFactura.VENCIDA),
+                0, 0, 0
         );
     }
 }

@@ -12,8 +12,14 @@ public record PropiedadDTO(
     String conjuntoNombre,
     Integer ppCdpId,
     String clasePropiedadNombre,
+    Integer ppZonId,
+    String zonaNombre,
+    String tipoUnidad,
     String ppNumero,
     BigDecimal ppCantidad,
+    BigDecimal ppAreaM2,
+    Integer ppHabitaciones,
+    Integer ppPiso,
     BigDecimal ppCoefParticipacion,
     String estatus
 ) {

@@ -4,25 +4,30 @@ import com.resimanager.backoffice.domain.model.Propietario;
 import com.resimanager.backoffice.domain.model.ResultadoPaginado;
 import com.resimanager.backoffice.domain.model.enums.Estatus;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Optional;
 
 /**
- * Casos de uso de gestión de propietarios.
+ * Casos de uso de gestión de propietarios (persona - unidad - porcentaje).
  */
 public interface PropietarioUseCase {
 
     ResultadoPaginado<Propietario> obtenerPropietarios(Estatus estatus, Integer conjuntoId,
                                                        String busqueda, int pagina, int limite);
 
-    Optional<Propietario> obtenerPropietario(Integer conjuntoId, Integer personaId);
+    Optional<Propietario> obtenerPropietario(Integer id);
 
-    Propietario crearPropietario(Integer conjuntoId, Integer personaId, Integer propiedadId,
-                                 LocalDate fchDesde, LocalDate fchHasta, String ejecutor, String estacion);
+    List<Propietario> obtenerPorPropiedad(Integer propiedadId);
 
-    Propietario actualizarPropietario(Integer conjuntoId, Integer personaId, Integer propiedadId,
+    Propietario crearPropietario(Integer conjId, Integer perId, Integer propiedadId, BigDecimal pct,
+                                 LocalDate fchDesde, LocalDate fchHasta,
+                                 String ejecutor, String estacion);
+
+    Propietario actualizarPropietario(Integer id, Integer propiedadId, BigDecimal pct,
                                       LocalDate fchDesde, LocalDate fchHasta, Estatus estatus,
                                       String ejecutor, String estacion);
 
-    void inactivarPropietario(Integer conjuntoId, Integer personaId, String ejecutor, String estacion);
+    void inactivarPropietario(Integer id, String ejecutor, String estacion);
 }

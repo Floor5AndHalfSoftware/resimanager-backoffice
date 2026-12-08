@@ -4,19 +4,24 @@ import com.resimanager.backoffice.domain.model.Administradora;
 import com.resimanager.backoffice.domain.model.Conjunto;
 import com.resimanager.backoffice.domain.model.PerfPersAdministradora;
 import com.resimanager.backoffice.domain.model.PerfPersConjunto;
+import com.resimanager.backoffice.domain.model.PerfPersZona;
 import com.resimanager.backoffice.domain.model.PersAdministradora;
 import com.resimanager.backoffice.domain.model.PersConjunto;
+import com.resimanager.backoffice.domain.model.Zona;
 import com.resimanager.backoffice.domain.port.out.AdministradoraRepositoryPort;
 import com.resimanager.backoffice.domain.port.out.ConjuntoRepositoryPort;
 import com.resimanager.backoffice.domain.port.out.PerfPersAdministradoraRepositoryPort;
 import com.resimanager.backoffice.domain.port.out.PerfPersConjuntoRepositoryPort;
+import com.resimanager.backoffice.domain.port.out.PerfPersZonaRepositoryPort;
 import com.resimanager.backoffice.domain.port.out.PersAdministradoraRepositoryPort;
 import com.resimanager.backoffice.domain.port.out.PersConjuntoRepositoryPort;
+import com.resimanager.backoffice.domain.port.out.ZonaRepositoryPort;
 import com.resimanager.backoffice.dto.AdministradoraDTO;
 import com.resimanager.backoffice.dto.ConjuntoDTO;
 import com.resimanager.backoffice.dto.ContextoActualDTO;
 import com.resimanager.backoffice.dto.ContextoDTO;
 import com.resimanager.backoffice.dto.PerfilDTO;
+import com.resimanager.backoffice.dto.ZonaResumenDTO;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -36,14 +41,17 @@ public class ContextoService {
     private final PersConjuntoRepositoryPort persConjuntoRepositoryPort;
     private final PerfPersAdministradoraRepositoryPort perfPersAdministradoraRepositoryPort;
     private final PerfPersConjuntoRepositoryPort perfPersConjuntoRepositoryPort;
+    private final PerfPersZonaRepositoryPort perfPersZonaRepositoryPort;
     private final AdministradoraRepositoryPort administradoraRepositoryPort;
     private final ConjuntoRepositoryPort conjuntoRepositoryPort;
+    private final ZonaRepositoryPort zonaRepositoryPort;
 
     @Transactional(readOnly = true)
     public List<ContextoDTO> getContextosDisponibles(Integer personaId) {
         List<ContextoDTO> contextos = new ArrayList<>();
         contextos.addAll(getContextosAdministradora(personaId));
         contextos.addAll(getContextosConjunto(personaId));
+        contextos.addAll(getContextosZona(personaId));
         return contextos;
     }
 
@@ -140,6 +148,31 @@ public class ContextoService {
         return contextos;
     }
 
+    private List<ContextoDTO> getContextosZona(Integer personaId) {
+        List<PerfPersZona> asignaciones = perfPersZonaRepositoryPort.listarActivasPorPersonaId(personaId);
+        if (asignaciones.isEmpty()) {
+            return List.of();
+        }
+        Map<Integer, List<PerfPersZona>> porZona = asignaciones.stream()
+                .collect(Collectors.groupingBy(PerfPersZona::getZonaId));
+
+        List<ContextoDTO> contextos = new ArrayList<>();
+        for (Map.Entry<Integer, List<PerfPersZona>> entry : porZona.entrySet()) {
+            Zona zona = zonaRepositoryPort.buscarPorId(entry.getKey()).orElse(null);
+            if (zona == null || !"A".equals(zona.getSts())) continue;
+            List<PerfilDTO> perfiles = entry.getValue().stream()
+                    .map(p -> PerfilDTO.builder().id(p.getPerfilId()).nombre("Perfil " + p.getPerfilId()).build())
+                    .toList();
+            contextos.add(ContextoDTO.builder()
+                    .tipo("TORRE")
+                    .zona(new ZonaResumenDTO(zona.getId(), zona.getNombre(),
+                            zona.getTipo() != null ? zona.getTipo().name() : null, zona.getConjId()))
+                    .perfilesDisponibles(perfiles)
+                    .build());
+        }
+        return contextos;
+    }
+
     public List<String> getRolesFromProfiles(Integer personaId) {
         List<String> roles = new ArrayList<>();
         roles.add("ROLE_USER");
@@ -160,6 +193,14 @@ public class ContextoService {
             }
         }
 
+        List<PerfPersZona> perfilesZona = perfPersZonaRepositoryPort.listarActivasPorPersonaId(personaId);
+        for (PerfPersZona ppz : perfilesZona) {
+            String roleName = "ROLE_ZONA_" + ppz.getPerfilId();
+            if (!roles.contains(roleName)) {
+                roles.add(roleName);
+            }
+        }
+
         return roles;
     }
 
@@ -169,9 +210,31 @@ public class ContextoService {
             return validarContextoAdministradora(personaId, entidadId, perfilId);
         } else if ("CONJUNTO".equals(tipo)) {
             return validarContextoConjunto(personaId, entidadId, perfilId);
+        } else if ("TORRE".equals(tipo)) {
+            return validarContextoZona(personaId, entidadId, perfilId);
         } else {
             throw new IllegalArgumentException("Tipo de contexto inválido: " + tipo);
         }
+    }
+
+    private ContextoActualDTO validarContextoZona(Integer personaId, Integer zonaId, Integer perfilId) {
+        PerfPersZona asignacion = perfPersZonaRepositoryPort
+                .buscarPorPersonaZonaPerfil(personaId, zonaId, perfilId)
+                .filter(p -> "A".equals(p.getSts()))
+                .orElseThrow(() -> new IllegalArgumentException(
+                        "El perfil especificado no está asignado al usuario en esta zona"));
+
+        Zona zona = zonaRepositoryPort.buscarPorId(zonaId)
+                .orElseThrow(() -> new IllegalArgumentException("Zona no encontrada"));
+
+        return ContextoActualDTO.builder()
+                .tipo("TORRE")
+                .entidadId(zonaId)
+                .entidadNombre(zona.getNombre())
+                .perfilId(perfilId)
+                .perfilNombre("Perfil " + perfilId)
+                .perfilDescripcion("Administrador de " + zona.getNombre())
+                .build();
     }
 
     private ContextoActualDTO validarContextoAdministradora(Integer personaId, Integer adminId, Integer perfilId) {

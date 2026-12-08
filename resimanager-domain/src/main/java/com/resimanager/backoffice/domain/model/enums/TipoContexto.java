@@ -6,11 +6,13 @@ import java.util.Arrays;
 
 /**
  * Tipo de contexto de trabajo del usuario dentro del sistema.
- * Un usuario opera dentro de una {@code ADMINISTRADORA} o de un {@code CONJUNTO}.
+ * Un usuario opera dentro de una {@code ADMINISTRADORA}, un {@code CONJUNTO}
+ * o una {@code TORRE} (zona de un conjunto).
  */
 public enum TipoContexto {
     ADMINISTRADORA,
-    CONJUNTO;
+    CONJUNTO,
+    TORRE;
 
     public static TipoContexto desdeCodigo(String tipo) {
         return Arrays.stream(values())

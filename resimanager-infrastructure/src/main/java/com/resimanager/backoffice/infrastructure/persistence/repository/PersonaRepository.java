@@ -43,6 +43,8 @@ public interface PersonaRepository extends JpaRepository<Persona, Integer> {
      * @param username Username to check
      * @return true if exists
      */
+    boolean existsByPerDocIdent(String docIdent);
+
     boolean existsByPerUsuario(String username);
     
     /**

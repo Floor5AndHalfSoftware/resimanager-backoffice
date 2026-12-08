@@ -10,6 +10,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Component;
 
+import java.util.List;
 import java.util.Optional;
 
 @Component
@@ -26,6 +27,16 @@ public class JpaPropiedadAdapter implements PropiedadRepositoryPort {
     @Override
     public Optional<Propiedad> buscarPorPpidYConjuntoId(Integer ppid, Integer conjuntoId) {
         return repository.findByPpidAndPpConjId(ppid, conjuntoId);
+    }
+
+    @Override
+    public List<Propiedad> listarActivasPorConjunto(Integer conjuntoId) {
+        return repository.findByPpConjIdAndPpSts(conjuntoId, "A");
+    }
+
+    @Override
+    public List<Propiedad> listarActivasPorZona(Integer zonaId) {
+        return repository.findByPpZonIdAndPpSts(zonaId, "A");
     }
 
     @Override

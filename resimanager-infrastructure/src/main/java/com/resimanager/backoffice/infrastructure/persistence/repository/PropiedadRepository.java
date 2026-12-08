@@ -30,4 +30,8 @@ public interface PropiedadRepository extends JpaRepository<Propiedad, Integer> {
                                        Pageable pageable);
 
     Optional<Propiedad> findByPpidAndPpConjId(Integer ppid, Integer conjId);
+
+    java.util.List<Propiedad> findByPpConjIdAndPpSts(Integer conjId, String sts);
+
+    java.util.List<Propiedad> findByPpZonIdAndPpSts(Integer zonaId, String sts);
 }

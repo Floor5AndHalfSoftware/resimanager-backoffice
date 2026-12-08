@@ -209,3 +209,6 @@ hs_err_pid*
 
 ### Zed ###
 .zed/
+
+### OpenIDEA ###
+.openidea/

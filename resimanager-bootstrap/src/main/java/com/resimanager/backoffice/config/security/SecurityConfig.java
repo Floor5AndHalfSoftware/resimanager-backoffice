@@ -31,6 +31,7 @@ import static com.resimanager.backoffice.utils.Constants.LOGIN_PATH;
 import static com.resimanager.backoffice.utils.Constants.LOGOUT_PATH;
 import static com.resimanager.backoffice.utils.Constants.REFRESH_PATH;
 import static com.resimanager.backoffice.utils.Constants.RESET_PASSWORD_PATH;
+import static com.resimanager.backoffice.utils.Constants.REGISTRO_PATH;
 
 @Configuration
 @EnableWebSecurity
@@ -53,7 +54,8 @@ public class SecurityConfig {
             API_VERSION_PATH + REFRESH_PATH,
             API_VERSION_PATH + LOGOUT_PATH,
             API_VERSION_PATH + FORGOT_PASSWORD_PATH,
-            API_VERSION_PATH + RESET_PASSWORD_PATH
+            API_VERSION_PATH + RESET_PASSWORD_PATH,
+            API_VERSION_PATH + REGISTRO_PATH
     };
 
     @Bean

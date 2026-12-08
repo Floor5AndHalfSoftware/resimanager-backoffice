@@ -15,6 +15,10 @@ public interface PropiedadRepositoryPort {
 
     Optional<Propiedad> buscarPorPpidYConjuntoId(Integer ppid, Integer conjuntoId);
 
+    java.util.List<Propiedad> listarActivasPorConjunto(Integer conjuntoId);
+
+    java.util.List<Propiedad> listarActivasPorZona(Integer zonaId);
+
     ResultadoPaginado<Propiedad> buscarConFiltros(Estatus estatus, Integer conjuntoId,
                                                   String busqueda, int pagina, int limite);
 

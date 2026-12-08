@@ -1,3 +1,4 @@
+# syntax=docker/dockerfile:1
 FROM maven:3.9-eclipse-temurin-21 AS build
 WORKDIR /workspace
 
@@ -9,8 +10,7 @@ COPY resimanager-infrastructure/pom.xml resimanager-infrastructure/pom.xml
 COPY resimanager-rest/pom.xml resimanager-rest/pom.xml
 COPY resimanager-bootstrap/pom.xml resimanager-bootstrap/pom.xml
 
-RUN --mount=type=cache,target=/root/.m2 \
-    mvn dependency:go-offline -q
+RUN mvn dependency:go-offline -q
 
 # Copiar fuentes de todos los módulos
 COPY resimanager-domain resimanager-domain
@@ -19,8 +19,7 @@ COPY resimanager-infrastructure resimanager-infrastructure
 COPY resimanager-rest resimanager-rest
 COPY resimanager-bootstrap resimanager-bootstrap
 
-RUN --mount=type=cache,target=/root/.m2 \
-    mvn package -DskipTests -q
+RUN mvn package -DskipTests -q
 
 FROM eclipse-temurin:21-jre
 WORKDIR /app

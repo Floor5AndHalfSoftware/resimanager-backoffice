@@ -11,6 +11,8 @@ import com.resimanager.backoffice.domain.port.out.AdministradoraRepositoryPort;
 import com.resimanager.backoffice.domain.port.out.ConjuntoRepositoryPort;
 import com.resimanager.backoffice.domain.port.out.PerfPersAdministradoraRepositoryPort;
 import com.resimanager.backoffice.domain.port.out.PerfPersConjuntoRepositoryPort;
+import com.resimanager.backoffice.domain.port.out.PerfPersZonaRepositoryPort;
+import com.resimanager.backoffice.domain.port.out.ZonaRepositoryPort;
 import com.resimanager.backoffice.domain.port.out.PersonaRepositoryPort;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -34,8 +36,10 @@ public class UsuarioService implements UsuarioUseCase {
     private final PersonaRepositoryPort personaRepositoryPort;
     private final PerfPersAdministradoraRepositoryPort perfPersAdministradoraRepositoryPort;
     private final PerfPersConjuntoRepositoryPort perfPersConjuntoRepositoryPort;
+    private final PerfPersZonaRepositoryPort perfPersZonaRepositoryPort;
     private final AdministradoraRepositoryPort administradoraRepositoryPort;
     private final ConjuntoRepositoryPort conjuntoRepositoryPort;
+    private final ZonaRepositoryPort zonaRepositoryPort;
 
     @Override
     @Transactional(readOnly = true)
@@ -87,6 +91,19 @@ public class UsuarioService implements UsuarioUseCase {
                 contextos.add(new PerfilesUsuario.ContextoPerfil(
                         "CONJUNTO", conj.getId(), conj.getConjNombre(), perfiles));
             }
+        }
+
+        var ppzList = perfPersZonaRepositoryPort.listarActivasPorPersonaId(personaId);
+        var ppzByZona = ppzList.stream()
+                .collect(Collectors.groupingBy(ppz -> ppz.getZonaId()));
+        for (var entry : ppzByZona.entrySet()) {
+            var zonaOpt = zonaRepositoryPort.buscarPorId(entry.getKey());
+            if (zonaOpt.isEmpty()) continue;
+            List<PerfilesUsuario.PerfilSimple> perfiles = entry.getValue().stream()
+                    .map(ppz -> new PerfilesUsuario.PerfilSimple(ppz.getPerfilId(), "Perfil " + ppz.getPerfilId()))
+                    .toList();
+            contextos.add(new PerfilesUsuario.ContextoPerfil(
+                    "TORRE", zonaOpt.get().getId(), zonaOpt.get().getNombre(), perfiles));
         }
 
         return new PerfilesUsuario(persona, contextos);

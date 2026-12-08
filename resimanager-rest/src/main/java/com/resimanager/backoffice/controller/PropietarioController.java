@@ -11,12 +11,12 @@ import com.resimanager.backoffice.dto.PropietarioDTO;
 import com.resimanager.backoffice.dto.PropietarioListResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
-import io.swagger.v3.oas.annotations.responses.ApiResponse;
-import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -28,9 +28,18 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.validation.annotation.Validated;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
@@ -44,120 +53,119 @@ import static com.resimanager.backoffice.utils.Constants.API_VERSION_PATH;
 @Validated
 @Slf4j
 @SecurityRequirement(name = "bearerAuth")
-@Tag(name = "Propietarios", description = "Gestión de propietarios (asignación persona-propiedad en conjunto)")
+@Tag(name = "Propietarios", description = "Gestión de propietarios (persona - unidad - porcentaje)")
 public class PropietarioController {
 
     private final PropietarioUseCase propietarioUseCase;
     private final PropiedadUseCase propiedadUseCase;
     private final UsuarioUseCase usuarioUseCase;
 
-    @Operation(summary = "Listar propietarios", description = "Obtiene la lista de propietarios con filtros opcionales")
+    @Operation(summary = "Listar propietarios")
     @GetMapping
     public ResponseEntity<PropietarioListResponse> listarPropietarios(
-            @Parameter(description = "Filtrar por estatus (A/I)") @RequestParam(required = false) String estatus,
-            @Parameter(description = "Filtrar por ID del conjunto") @RequestParam(required = false) Integer conjuntoId,
-            @Parameter(description = "Búsqueda por persona") @RequestParam(required = false) String search,
-            @Parameter(description = "Número de página (inicia en 1)") @RequestParam(required = false, defaultValue = "1") @Min(1) Integer page,
-            @Parameter(description = "Registros por página") @RequestParam(required = false, defaultValue = "50") @Min(1) Integer limit
+            @RequestParam(required = false) String estatus,
+            @RequestParam(required = false) Integer conjuntoId,
+            @RequestParam(required = false) String search,
+            @RequestParam(required = false, defaultValue = "1") @Min(1) Integer page,
+            @RequestParam(required = false, defaultValue = "50") @Min(1) Integer limit
     ) {
         Estatus estatusParam = (estatus != null && !estatus.isBlank()) ? Estatus.desdeCodigo(estatus.trim()) : null;
         ResultadoPaginado<Propietario> result =
                 propietarioUseCase.obtenerPropietarios(estatusParam, conjuntoId, search, page, limit);
-
         List<PropietarioDTO> data = result.datos().stream().map(this::toDTO).toList();
         return ResponseEntity.ok(PropietarioListResponse.builder()
-                .data(data)
-                .total(result.total())
-                .page(result.pagina())
-                .limit(result.limite())
-                .build());
+                .data(data).total(result.total()).page(result.pagina()).limit(result.limite()).build());
     }
 
-    @Operation(summary = "Obtener propietario por ID compuesto")
-    @GetMapping("/{conjId}/{perId}")
-    public ResponseEntity<PropietarioDTO> getPropietario(
-            @Parameter(description = "ID del conjunto") @PathVariable Integer conjId,
-            @Parameter(description = "ID de la persona") @PathVariable Integer perId
-    ) {
-        Propietario propietario = propietarioUseCase.obtenerPropietario(conjId, perId)
+    @Operation(summary = "Obtener propietario por ID")
+    @GetMapping("/{id}")
+    public ResponseEntity<PropietarioDTO> getPropietario(@PathVariable Integer id) {
+        Propietario propietario = propietarioUseCase.obtenerPropietario(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Propietario no encontrado"));
         return ResponseEntity.ok(toDTO(propietario));
     }
 
-    @Operation(summary = "Crear propietario", description = "Asigna una persona como propietaria de una propiedad en un conjunto")
+    @Operation(summary = "Listar propietarios de una unidad")
+    @GetMapping("/propiedad/{propiedadId}")
+    public ResponseEntity<List<PropietarioDTO>> listarPorPropiedad(@PathVariable Integer propiedadId) {
+        return ResponseEntity.ok(propietarioUseCase.obtenerPorPropiedad(propiedadId).stream()
+                .map(this::toDTO).toList());
+    }
+
+    @Operation(summary = "Crear propietario")
     @PostMapping
     public ResponseEntity<PropietarioDTO> createPropietario(
             @Valid @RequestBody CreatePropietarioRequest request,
             HttpServletRequest httpRequest
     ) {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
-        Propietario propietario = propietarioUseCase.crearPropietario(request.conjId, request.perId,
-                request.propiedadId, LocalDate.parse(request.fechaDesde), null,
+        Propietario propietario = propietarioUseCase.crearPropietario(request.conjId(), request.perId(),
+                request.propiedadId(), request.porcentaje(),
+                request.fechaDesde() != null ? LocalDate.parse(request.fechaDesde()) : null,
+                request.fechaHasta() != null ? LocalDate.parse(request.fechaHasta()) : null,
                 auth.getName(), httpRequest.getRemoteAddr());
         return ResponseEntity.ok(toDTO(propietario));
     }
 
     @Operation(summary = "Actualizar propietario")
-    @PutMapping("/{conjId}/{perId}")
+    @PutMapping("/{id}")
     public ResponseEntity<PropietarioDTO> updatePropietario(
-            @Parameter(description = "ID del conjunto") @PathVariable Integer conjId,
-            @Parameter(description = "ID de la persona") @PathVariable Integer perId,
+            @PathVariable Integer id,
             @Valid @RequestBody UpdatePropietarioRequest request,
             HttpServletRequest httpRequest
     ) {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
         Estatus estatus = (request.estatus() != null && !request.estatus().isBlank())
                 ? Estatus.desdeCodigo(request.estatus()) : null;
-        Propietario propietario = propietarioUseCase.actualizarPropietario(conjId, perId,
-                request.propiedadId,
-                request.fechaDesde != null ? LocalDate.parse(request.fechaDesde) : null,
-                request.fechaHasta != null ? LocalDate.parse(request.fechaHasta) : null,
+        Propietario propietario = propietarioUseCase.actualizarPropietario(id, request.propiedadId(),
+                request.porcentaje(),
+                request.fechaDesde() != null ? LocalDate.parse(request.fechaDesde()) : null,
+                request.fechaHasta() != null ? LocalDate.parse(request.fechaHasta()) : null,
                 estatus, auth.getName(), httpRequest.getRemoteAddr());
         return ResponseEntity.ok(toDTO(propietario));
     }
 
-    @Operation(summary = "Inactivar propietario", description = "Realiza un soft-delete cambiando el estatus a 'I'")
-    @DeleteMapping("/{conjId}/{perId}")
+    @Operation(summary = "Inactivar propietario")
+    @DeleteMapping("/{id}")
     public ResponseEntity<Map<String, String>> deletePropietario(
-            @Parameter(description = "ID del conjunto") @PathVariable Integer conjId,
-            @Parameter(description = "ID de la persona") @PathVariable Integer perId,
+            @PathVariable Integer id,
             HttpServletRequest httpRequest
     ) {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
-        propietarioUseCase.inactivarPropietario(conjId, perId, auth.getName(), httpRequest.getRemoteAddr());
+        propietarioUseCase.inactivarPropietario(id, auth.getName(), httpRequest.getRemoteAddr());
         return ResponseEntity.ok(Map.of("message", "Propietario inactivado correctamente"));
     }
 
     private PropietarioDTO toDTO(Propietario p) {
-        String nombrePersona = null;
-        String apellidoPersona = null;
-        String documentoPersona = null;
+        String nombre = null;
+        String apellido = null;
+        String documento = null;
         String nombrePropiedad = null;
 
-        Optional<com.resimanager.backoffice.domain.model.Persona> persona =
-                usuarioUseCase.obtenerUsuario(p.getId().getPptPerid());
+        Optional<com.resimanager.backoffice.domain.model.Persona> persona = usuarioUseCase.obtenerUsuario(p.getPerId());
         if (persona.isPresent()) {
-            nombrePersona = persona.get().getPerNombre();
-            apellidoPersona = persona.get().getPerApellido();
-            documentoPersona = persona.get().getPerDocIdent();
+            nombre = persona.get().getPerNombre();
+            apellido = persona.get().getPerApellido();
+            documento = persona.get().getPerDocIdent();
         }
-
-        Optional<Propiedad> prop = propiedadUseCase.obtenerPropiedad(p.getPptID());
+        Optional<Propiedad> prop = propiedadUseCase.obtenerPropiedad(p.getPropiedadId());
         if (prop.isPresent()) {
             nombrePropiedad = prop.get().getPpNumero();
         }
 
         return PropietarioDTO.builder()
-                .conjId(p.getId().getPptConjid())
-                .perId(p.getId().getPptPerid())
-                .personaNombre(nombrePersona)
-                .personaApellido(apellidoPersona)
-                .personaDocumento(documentoPersona)
-                .propiedadId(p.getPptID())
+                .id(p.getId())
+                .conjId(p.getConjId())
+                .perId(p.getPerId())
+                .personaNombre(nombre)
+                .personaApellido(apellido)
+                .personaDocumento(documento)
+                .propiedadId(p.getPropiedadId())
                 .propiedadNombre(nombrePropiedad)
-                .fechaDesde(p.getPptFchDesde() != null ? p.getPptFchDesde().toString() : null)
-                .fechaHasta(p.getPptFchHasta() != null ? p.getPptFchHasta().toString() : null)
-                .estatus(p.getPptSts())
+                .porcentaje(p.getPct())
+                .fechaDesde(p.getFchDesde() != null ? p.getFchDesde().toString() : null)
+                .fechaHasta(p.getFchHasta() != null ? p.getFchHasta().toString() : null)
+                .estatus(p.getSts())
                 .build();
     }
 
@@ -165,11 +173,14 @@ public class PropietarioController {
             @NotNull Integer conjId,
             @NotNull Integer perId,
             @NotNull Integer propiedadId,
-            @NotBlank String fechaDesde
+            @DecimalMin("0.01") @Digits(integer = 3, fraction = 2) BigDecimal porcentaje,
+            String fechaDesde,
+            String fechaHasta
     ) {}
 
     public record UpdatePropietarioRequest(
             Integer propiedadId,
+            @DecimalMin("0.01") @Digits(integer = 3, fraction = 2) BigDecimal porcentaje,
             String fechaDesde,
             String fechaHasta,
             @Size(min = 1, max = 1) String estatus

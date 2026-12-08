@@ -11,6 +11,7 @@ public class Constants {
     public static final String LOGOUT_PATH = "/logout";
     public static final String FORGOT_PASSWORD_PATH = "/auth/forgot-password";
     public static final String RESET_PASSWORD_PATH = "/auth/reset-password";
+    public static final String REGISTRO_PATH = "/registro";
 
     //Session cookies
     public static final String ACCESS_COOKIE_NAME = "jwt";

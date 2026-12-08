@@ -1,7 +1,6 @@
 package com.resimanager.backoffice.infrastructure.adapter;
 
 import com.resimanager.backoffice.domain.model.Propietario;
-import com.resimanager.backoffice.domain.model.PropietarioId;
 import com.resimanager.backoffice.domain.model.ResultadoPaginado;
 import com.resimanager.backoffice.domain.model.enums.Estatus;
 import com.resimanager.backoffice.domain.port.out.PropietarioRepositoryPort;
@@ -11,6 +10,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Component;
 
+import java.util.List;
 import java.util.Optional;
 
 @Component
@@ -19,21 +19,24 @@ public class JpaPropietarioAdapter implements PropietarioRepositoryPort {
 
     private final PropietarioRepository repository;
 
-    private PropietarioId id(Integer conjuntoId, Integer personaId) {
-        PropietarioId id = new PropietarioId();
-        id.setPptConjid(conjuntoId);
-        id.setPptPerid(personaId);
-        return id;
+    @Override
+    public Optional<Propietario> buscarPorId(Integer id) {
+        return repository.findById(id);
     }
 
     @Override
-    public Optional<Propietario> buscarPorId(Integer conjuntoId, Integer personaId) {
-        return repository.findById(id(conjuntoId, personaId));
+    public Optional<Propietario> buscarPorPropiedadYPersona(Integer propiedadId, Integer personaId) {
+        return repository.findByPropiedadIdAndPerId(propiedadId, personaId);
     }
 
     @Override
-    public boolean existePorId(Integer conjuntoId, Integer personaId) {
-        return repository.existsById(id(conjuntoId, personaId));
+    public List<Propietario> listarPorPropiedad(Integer propiedadId) {
+        return repository.findByPropiedadIdAndSts(propiedadId, "A");
+    }
+
+    @Override
+    public List<Propietario> listarPorPersona(Integer personaId) {
+        return repository.findByPerIdAndSts(personaId, "A");
     }
 
     @Override
@@ -41,7 +44,7 @@ public class JpaPropietarioAdapter implements PropietarioRepositoryPort {
                                                            String busqueda, int pagina, int limite) {
         PageRequest pageable = PageRequest.of(pagina - 1, limite);
         Page<Propietario> result = repository.findAllWithFilters(
-                estatus != null ? estatus.codigo() : null, conjuntoId, pageable);
+                estatus != null ? estatus.codigo() : null, conjuntoId, busqueda, pageable);
         return new ResultadoPaginado<>(result.getContent(), result.getTotalElements(), pagina, limite);
     }
 
@@ -51,12 +54,12 @@ public class JpaPropietarioAdapter implements PropietarioRepositoryPort {
     }
 
     @Override
-    public void eliminar(Integer conjuntoId, Integer personaId) {
-        repository.deleteById(id(conjuntoId, personaId));
+    public void eliminar(Integer id) {
+        repository.deleteById(id);
     }
 
     @Override
     public long contarActivas() {
-        return repository.countByPptSts("A");
+        return repository.countBySts("A");
     }
 }

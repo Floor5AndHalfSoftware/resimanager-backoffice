@@ -3,20 +3,26 @@ package com.resimanager.backoffice.controller;
 import com.resimanager.backoffice.domain.model.Conjunto;
 import com.resimanager.backoffice.domain.model.Propiedad;
 import com.resimanager.backoffice.domain.model.ResultadoPaginado;
+import com.resimanager.backoffice.domain.model.Zona;
 import com.resimanager.backoffice.domain.model.enums.Estatus;
+import com.resimanager.backoffice.domain.model.enums.TipoUnidad;
 import com.resimanager.backoffice.domain.port.in.ConjuntoUseCase;
 import com.resimanager.backoffice.domain.port.in.PropiedadUseCase;
+import com.resimanager.backoffice.domain.port.in.ZonaUseCase;
 import com.resimanager.backoffice.domain.port.out.ClaseDePropiedadRepositoryPort;
 import com.resimanager.backoffice.dto.PropiedadDTO;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
-import io.swagger.v3.oas.annotations.responses.ApiResponse;
-import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
-import jakarta.validation.constraints.*;
+import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.Digits;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
@@ -24,7 +30,15 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.validation.annotation.Validated;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.math.BigDecimal;
@@ -44,6 +58,7 @@ public class PropiedadController {
 
     private final PropiedadUseCase propiedadUseCase;
     private final ConjuntoUseCase conjuntoUseCase;
+    private final ZonaUseCase zonaUseCase;
     private final ClaseDePropiedadRepositoryPort claseDePropiedadRepositoryPort;
 
     @Operation(summary = "Listar clases de propiedad", description = "Para dropdown en formularios")
@@ -84,8 +99,9 @@ public class PropiedadController {
             HttpServletRequest httpRequest
     ) {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
-        Propiedad prop = propiedadUseCase.crearPropiedad(request.conjId, request.cdpId, request.numero,
-                request.cantidad, request.coefParticipacion, auth.getName(), httpRequest.getRemoteAddr());
+        Propiedad prop = propiedadUseCase.crearPropiedad(request.conjId(), request.zonaId(), request.cdpId(),
+                request.tipoUnidad(), request.numero(), request.areaM2(), request.habitaciones(),
+                request.piso(), request.coefParticipacion(), auth.getName(), httpRequest.getRemoteAddr());
         return ResponseEntity.ok(toDTO(prop));
     }
 
@@ -99,8 +115,9 @@ public class PropiedadController {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
         Estatus estatus = (request.estatus() != null && !request.estatus().isBlank())
                 ? Estatus.desdeCodigo(request.estatus()) : null;
-        Propiedad prop = propiedadUseCase.actualizarPropiedad(id, request.cdpId, request.numero,
-                request.cantidad, request.coefParticipacion, estatus, auth.getName(), httpRequest.getRemoteAddr());
+        Propiedad prop = propiedadUseCase.actualizarPropiedad(id, request.cdpId(), request.tipoUnidad(),
+                request.numero(), request.areaM2(), request.habitaciones(), request.piso(),
+                request.coefParticipacion(), estatus, auth.getName(), httpRequest.getRemoteAddr());
         return ResponseEntity.ok(toDTO(prop));
     }
 
@@ -116,19 +133,25 @@ public class PropiedadController {
     }
 
     private PropiedadDTO toDTO(Propiedad p) {
-        String conjNombre = null;
-        java.util.Optional<Conjunto> conj = conjuntoUseCase.obtenerConjunto(p.getPpConjId());
-        if (conj.isPresent()) {
-            conjNombre = conj.get().getConjNombre();
-        }
+        String conjNombre = conjuntoUseCase.obtenerConjunto(p.getPpConjId())
+                .map(Conjunto::getConjNombre).orElse(null);
+        String zonaNombre = p.getPpZonId() != null
+                ? zonaUseCase.obtenerZona(p.getPpZonId()).map(Zona::getNombre).orElse(null)
+                : null;
 
         return PropiedadDTO.builder()
                 .ppid(p.getPpid())
                 .ppConjId(p.getPpConjId())
                 .conjuntoNombre(conjNombre)
                 .ppCdpId(p.getPpCdpId())
+                .ppZonId(p.getPpZonId())
+                .zonaNombre(zonaNombre)
+                .tipoUnidad(p.getPpTipoUnidad() != null ? p.getPpTipoUnidad().name() : null)
                 .ppNumero(p.getPpNumero())
                 .ppCantidad(p.getPpCantidad())
+                .ppAreaM2(p.getPpAreaM2())
+                .ppHabitaciones(p.getPpHabitaciones())
+                .ppPiso(p.getPpPiso())
                 .ppCoefParticipacion(p.getPpCoefParticipacion())
                 .estatus(p.getPpSts())
                 .build();
@@ -136,16 +159,23 @@ public class PropiedadController {
 
     public record CreatePropiedadRequest(
             @NotNull Integer conjId,
+            @NotNull Integer zonaId,
             @NotNull Integer cdpId,
+            @NotNull TipoUnidad tipoUnidad,
             @NotBlank @Size(max = 20) String numero,
-            @NotNull @DecimalMin("0") BigDecimal cantidad,
+            @NotNull @DecimalMin(value = "0.01") @Digits(integer = 10, fraction = 2) BigDecimal areaM2,
+            @Min(1) Integer habitaciones,
+            @Min(1) Integer piso,
             @NotNull @DecimalMin("0") @Digits(integer = 10, fraction = 8) BigDecimal coefParticipacion
     ) {}
 
     public record UpdatePropiedadRequest(
             Integer cdpId,
+            TipoUnidad tipoUnidad,
             String numero,
-            BigDecimal cantidad,
+            @DecimalMin(value = "0.01") @Digits(integer = 10, fraction = 2) BigDecimal areaM2,
+            @Min(1) Integer habitaciones,
+            @Min(1) Integer piso,
             BigDecimal coefParticipacion,
             @Size(min = 1, max = 1) String estatus
     ) {}

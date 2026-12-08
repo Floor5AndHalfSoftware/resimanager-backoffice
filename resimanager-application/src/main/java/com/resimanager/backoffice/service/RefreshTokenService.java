@@ -29,8 +29,10 @@ public class RefreshTokenService implements RefreshTokenUseCase {
     private static final String EST_EXPIRE = "REFRESH-EXPIRE";
     private static final String COD_ADMINISTRADORA = "A";
     private static final String COD_CONJUNTO = "C";
+    private static final String COD_TORRE = "T";
     private static final String TIPO_ADMINISTRADORA = "ADMINISTRADORA";
     private static final String TIPO_CONJUNTO = "CONJUNTO";
+    private static final String TIPO_TORRE = "TORRE";
 
     private final RefreshTokenRepositoryPort refreshTokenRepositoryPort;
     private final RefreshTokenGenerator refreshTokenGenerator;
@@ -163,11 +165,15 @@ public class RefreshTokenService implements RefreshTokenUseCase {
     }
 
     private String aCodigo(String tipo) {
-        return TIPO_CONJUNTO.equals(tipo) ? COD_CONJUNTO : COD_ADMINISTRADORA;
+        if (TIPO_CONJUNTO.equals(tipo)) return COD_CONJUNTO;
+        if (TIPO_TORRE.equals(tipo)) return COD_TORRE;
+        return COD_ADMINISTRADORA;
     }
 
     private String aTipo(String codigo) {
-        return COD_CONJUNTO.equals(codigo) ? TIPO_CONJUNTO : TIPO_ADMINISTRADORA;
+        if (COD_CONJUNTO.equals(codigo)) return TIPO_CONJUNTO;
+        if (COD_TORRE.equals(codigo)) return TIPO_TORRE;
+        return TIPO_ADMINISTRADORA;
     }
 
     private String tipoResultado(RefreshToken token) {

@@ -35,6 +35,21 @@ public class JpaPersonaAdapter implements PersonaRepositoryPort {
     }
 
     @Override
+    public boolean existePorDocumento(String documento) {
+        return repository.existsByPerDocIdent(documento);
+    }
+
+    @Override
+    public boolean existePorUsuario(String usuario) {
+        return repository.existsByPerUsuario(usuario);
+    }
+
+    @Override
+    public boolean existePorEmail(String email) {
+        return repository.existsByPerEMail(email);
+    }
+
+    @Override
     public ResultadoPaginado<Persona> buscarConFiltros(Estatus estatus, String busqueda, int pagina, int limite) {
         PageRequest pageable = PageRequest.of(pagina - 1, limite);
         Page<Persona> result = repository.findAllWithFilters(

@@ -4,6 +4,7 @@ import com.resimanager.backoffice.domain.model.Propietario;
 import com.resimanager.backoffice.domain.model.ResultadoPaginado;
 import com.resimanager.backoffice.domain.model.enums.Estatus;
 
+import java.util.List;
 import java.util.Optional;
 
 /**
@@ -11,16 +12,20 @@ import java.util.Optional;
  */
 public interface PropietarioRepositoryPort {
 
-    Optional<Propietario> buscarPorId(Integer conjuntoId, Integer personaId);
+    Optional<Propietario> buscarPorId(Integer id);
 
-    boolean existePorId(Integer conjuntoId, Integer personaId);
+    Optional<Propietario> buscarPorPropiedadYPersona(Integer propiedadId, Integer personaId);
+
+    List<Propietario> listarPorPropiedad(Integer propiedadId);
+
+    List<Propietario> listarPorPersona(Integer personaId);
 
     ResultadoPaginado<Propietario> buscarConFiltros(Estatus estatus, Integer conjuntoId,
                                                     String busqueda, int pagina, int limite);
 
     Propietario guardar(Propietario propietario);
 
-    void eliminar(Integer conjuntoId, Integer personaId);
+    void eliminar(Integer id);
 
     long contarActivas();
 }
