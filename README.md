@@ -10,7 +10,7 @@ API REST del sistema de gestión de condominios, residencias y conjuntos residen
 - **Multi-tenant**: contexto activo (Administradora / Conjunto) + perfil; el menú se filtra por perfil.
 - **CRUDs**: usuarios, perfiles, administradoras, conjuntos, propiedades y propietarios.
 - **RBAC** por jerarquía Módulo → Opción → Acción → Perfil (hoy operativo solo a nivel de módulo).
-- **Flyway** gestiona el esquema (hasta `V2.0.17`); **PostgreSQL** (Neon en dev/prod; Docker en local).
+- **Flyway** gestiona el esquema (hasta `V2.0.26`); **PostgreSQL** (Railway Postgres en dev/prod; Docker en local).
 - **25 tests** automatizados (application, infrastructure, rest, bootstrap).
 
 ## Stack
@@ -91,10 +91,10 @@ Jerarquía: `Módulo → Opción → Acción → Perfil`.
 
 ## Base de datos y migraciones
 
-- **PostgreSQL**; esquema gestionado por **Flyway** (`spring.flyway`), hasta `V2.0.18`.
+- **PostgreSQL**; esquema gestionado por **Flyway** (`spring.flyway`), hasta `V2.0.26`.
 - Migraciones relevantes: `V2.0.1` core, `V2.0.2` seguridad, `V2.0.3` relaciones, `V2.0.4` invitaciones, `V2.0.5` datos base, `V2.0.6` datos de prueba, `V2.0.7` contexto admin, `V2.0.8` permisos por perfil, `V2.0.9` nivel de perfil, `V2.0.10`–`V2.0.13` menú, `V2.0.16` `Propietario`, `V2.0.17` `refresh_token`, **`V2.0.18` `password_reset_token`**.
-- **Neon pooler**: configurar `spring.flyway.postgresql.transactional-lock: true` (evita `Unable to release PostgreSQL advisory lock`; ninguna migración usa sentencias no transaccionales como `CREATE INDEX CONCURRENTLY`).
-- **Bug preexistente de seeds**: en una base **vacía desde cero**, `V2.0.5` inserta `ModPerfil.mpid` explícitos sin avanzar la secuencia IDENTITY, por lo que `V2.0.8` choca con claves duplicadas. No afecta a Neon (ya migrada). Si recreas el volumen, corrige la secuencia una vez:
+- **Railway Postgres**: `spring.flyway.postgresql.transactional-lock: true` se mantiene activo (seguro en Postgres directo; evita `Unable to release PostgreSQL advisory lock` si hay pooler). Ninguna migración usa sentencias no transaccionales como `CREATE INDEX CONCURRENTLY`.
+- **Bug preexistente de seeds**: en una base **vacía desde cero**, `V2.0.5`/`V2.0.6` insertan IDs explícitos en varias tablas sin avanzar las secuencias, por lo que `V2.0.8` choca con claves duplicadas (`ModPerfil_pkey`). En Railway Postgres (2026-12-26) se alinearon todas las secuencias `serial`/`identity`. Si recreas la base, repite el `setval` para todas las secuencias (o corrige los seeds). Ejemplo para `ModPerfil`:
   ```sql
   SELECT setval(pg_get_serial_sequence('"ModPerfil"','mpid'),
                 (SELECT COALESCE(MAX(mpid),0)+1 FROM "ModPerfil"), false);
@@ -186,8 +186,8 @@ mvn -pl resimanager-bootstrap spring-boot:run
 ## Despliegue
 
 - **Railway:** servicio `ResiManagerAPI`, dominio `https://resimanager-api.proyectosofia.org` (puerto 8000; dominio Railway `resimanagerapi-production.up.railway.app`). Build con `Dockerfile`; Spring Boot respeta `PORT`. Deploy con `railway up` desde este repo.
-- **Base de datos:** Neon (PostgreSQL).
-- Requisitos de producción: `SECURITY_COOKIE_SECURE=true`, `DB_URL` de Neon, `FRONTEND_BASE_URL=https://resimanager-spa.proyectosofia.org`, `API_BASE_URL=https://resimanager-api.proyectosofia.org`, `API_DOCS_ENABLED=false` y Flyway con `transactional-lock: true`. Verificar `GET /actuator/health`.
+- **Base de datos:** Railway Postgres (servicio `Postgres`: `postgres.railway.internal:5432`, BD `railway`; la API se conecta con `DB_URL=jdbc:postgresql://postgres.railway.internal:5432/railway?sslmode=prefer`, `DB_USERNAME=postgres` y `DB_PASSWORD` del servicio).
+- Requisitos de producción: `SECURITY_COOKIE_SECURE=true`, `DB_URL`/`DB_USERNAME`/`DB_PASSWORD` de Railway Postgres, `FRONTEND_BASE_URL=https://resimanager-spa.proyectosofia.org`, `API_BASE_URL=https://resimanager-api.proyectosofia.org`, `API_DOCS_ENABLED=false` y Flyway con `transactional-lock: true`. Verificar `GET /actuator/health`.
 
 ## Estado del proyecto
 
