@@ -91,3 +91,30 @@ FROM modulo m
 WHERE m.mod_sts = 'A';
 
 COMMENT ON TABLE "Persona" IS 'IMPORTANTE: Usuario bootstrap admin@resimanager.com con password Admin2024!';
+
+-- Align all serial/identity sequences with MAX(column) so that later migrations
+-- and runtime inserts that rely on generated IDs do not collide with seeded IDs.
+DO $$
+DECLARE
+    r record;
+BEGIN
+    FOR r IN
+        SELECT c.table_schema,
+               c.table_name,
+               c.column_name,
+               pg_get_serial_sequence(format('%I.%I', c.table_schema, c.table_name), c.column_name) AS seq
+        FROM information_schema.columns c
+        JOIN information_schema.tables t
+          ON t.table_schema = c.table_schema
+         AND t.table_name = c.table_name
+        WHERE c.table_schema = 'public'
+          AND t.table_type = 'BASE TABLE'
+    LOOP
+        IF r.seq IS NOT NULL THEN
+            EXECUTE format(
+                'SELECT setval(%L, COALESCE((SELECT MAX(%I) FROM %I.%I), 0) + 1, false)',
+                r.seq, r.column_name, r.table_schema, r.table_name
+            );
+        END IF;
+    END LOOP;
+END $$;

@@ -226,3 +226,29 @@ COMMENT ON TABLE "Persona" IS
 4. jperez / Juan2024! - Propietario at Las Flores (owns A-101)
 5. agarcia / Ana2024! - Residente at Las Flores (rents A-102)
 6. lgomez / Luis2024! - Multi-role: Admin General (2 administradoras) + Admin Conjunto (2 conjuntos) + Propietario (Torre Mayor)';
+
+-- Align all serial/identity sequences with MAX(column) after explicit-ID seed inserts.
+DO $$
+DECLARE
+    r record;
+BEGIN
+    FOR r IN
+        SELECT c.table_schema,
+               c.table_name,
+               c.column_name,
+               pg_get_serial_sequence(format('%I.%I', c.table_schema, c.table_name), c.column_name) AS seq
+        FROM information_schema.columns c
+        JOIN information_schema.tables t
+          ON t.table_schema = c.table_schema
+         AND t.table_name = c.table_name
+        WHERE c.table_schema = 'public'
+          AND t.table_type = 'BASE TABLE'
+    LOOP
+        IF r.seq IS NOT NULL THEN
+            EXECUTE format(
+                'SELECT setval(%L, COALESCE((SELECT MAX(%I) FROM %I.%I), 0) + 1, false)',
+                r.seq, r.column_name, r.table_schema, r.table_name
+            );
+        END IF;
+    END LOOP;
+END $$;

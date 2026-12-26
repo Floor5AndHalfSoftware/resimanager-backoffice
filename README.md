@@ -94,11 +94,7 @@ Jerarquía: `Módulo → Opción → Acción → Perfil`.
 - **PostgreSQL**; esquema gestionado por **Flyway** (`spring.flyway`), hasta `V2.0.26`.
 - Migraciones relevantes: `V2.0.1` core, `V2.0.2` seguridad, `V2.0.3` relaciones, `V2.0.4` invitaciones, `V2.0.5` datos base, `V2.0.6` datos de prueba, `V2.0.7` contexto admin, `V2.0.8` permisos por perfil, `V2.0.9` nivel de perfil, `V2.0.10`–`V2.0.13` menú, `V2.0.16` `Propietario`, `V2.0.17` `refresh_token`, **`V2.0.18` `password_reset_token`**.
 - **Railway Postgres**: `spring.flyway.postgresql.transactional-lock: true` se mantiene activo (seguro en Postgres directo; evita `Unable to release PostgreSQL advisory lock` si hay pooler). Ninguna migración usa sentencias no transaccionales como `CREATE INDEX CONCURRENTLY`.
-- **Bug preexistente de seeds**: en una base **vacía desde cero**, `V2.0.5`/`V2.0.6` insertan IDs explícitos en varias tablas sin avanzar las secuencias, por lo que `V2.0.8` choca con claves duplicadas (`ModPerfil_pkey`). En Railway Postgres (2026-12-26) se alinearon todas las secuencias `serial`/`identity`. Si recreas la base, repite el `setval` para todas las secuencias (o corrige los seeds). Ejemplo para `ModPerfil`:
-  ```sql
-  SELECT setval(pg_get_serial_sequence('"ModPerfil"','mpid'),
-                (SELECT COALESCE(MAX(mpid),0)+1 FROM "ModPerfil"), false);
-  ```
+- **Secuencias de seeds (resuelto)**: `V2.0.5`/`V2.0.6` insertan IDs explícitos; al final de ambas migraciones se ejecuta un bloque `DO $$` que alinea todas las secuencias `serial`/`identity` de `public` con `setval(MAX+1)`. Verificado en una base vacía: las 29 migraciones aplican hasta `V2.0.26` sin colisiones.
 - Tabla `refresh_token`: `rt_token_hash` (único), `rt_family_id` (UUID), `rt_per_id`, `rt_ctx_tipo` (A/C), `rt_ctx_entidad_id`, `rt_ctx_prf_id`, `rt_expira`, `rt_consumido`, `rt_revocado`, + auditoría.
 
 **Usuario admin por defecto:** `admin` / `Admin2024!` — `admin@resimanager.com`.
