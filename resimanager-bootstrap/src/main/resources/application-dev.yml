@@ -1,0 +1,4 @@
+app:
+  api:
+    base-url: ${API_BASE_URL:https://resimanager-api.proyectosofia.org}
+    docs-enabled: ${API_DOCS_ENABLED:false}

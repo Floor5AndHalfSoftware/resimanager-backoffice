@@ -11,6 +11,7 @@ import com.resimanager.backoffice.service.mapper.PersonaMapper;
 import jakarta.servlet.http.Cookie;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.http.MediaType;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
@@ -68,10 +69,37 @@ class RefreshControllerTest {
         MvcResult result = mvc.perform(post("/v1/refresh").cookie(new Cookie("refresh", "refresh-viejo")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.token").value("access-nuevo"))
+                .andExpect(jsonPath("$.accessTokenExpiresIn").value(1800))
+                .andExpect(jsonPath("$.refreshToken").doesNotExist())
                 .andReturn();
 
         Cookie[] cookies = result.getResponse().getCookies();
         assertThat(cookies).extracting(Cookie::getName).contains("jwt", "refresh");
+    }
+
+    @Test
+    void refreshBearerDevuelveRefreshTokenEnBodyYSinCookies() throws Exception {
+        when(refreshTokenUseCase.rotar("refresh-viejo", null))
+                .thenReturn(Optional.of(new ResultadoRotacionRefresh("refresh-nuevo", 1, "ADMINISTRADORA", 2, 3)));
+        Persona persona = new Persona();
+        persona.setId(1);
+        persona.setPerUsuario("admin");
+        when(usuarioUseCase.obtenerUsuario(1)).thenReturn(Optional.of(persona));
+        when(personaMapper.toUserInfoDTO(persona)).thenReturn(UserInfoDTO.builder().id(1).usuario("admin").build());
+        when(contextoService.getRolesFromProfiles(1)).thenReturn(List.of("ROLE_USER"));
+        when(jwtService.generarTokenConContexto(any(), any(), any())).thenReturn("access-nuevo");
+
+        MvcResult result = mvc.perform(post("/v1/refresh")
+                        .header("X-Auth-Mode", "bearer")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"refreshToken\":\"refresh-viejo\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.token").value("access-nuevo"))
+                .andExpect(jsonPath("$.refreshToken").value("refresh-nuevo"))
+                .andExpect(jsonPath("$.accessTokenExpiresIn").value(1800))
+                .andReturn();
+
+        assertThat(result.getResponse().getCookies()).isEmpty();
     }
 
     @Test

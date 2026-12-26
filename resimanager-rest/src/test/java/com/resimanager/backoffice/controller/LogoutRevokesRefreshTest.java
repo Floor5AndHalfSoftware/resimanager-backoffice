@@ -48,15 +48,11 @@ class LogoutRevokesRefreshTest {
 
         LoginController loginController = new LoginController(
                 mock(AuthenticationManager.class),
-                mock(JwtService.class),
-                new ObjectMapper(),
-                mock(ContextoService.class),
                 mock(UserService.class),
-                mock(PersonaMapper.class),
+                mock(com.resimanager.backoffice.service.mfa.MfaService.class),
+                mock(com.resimanager.backoffice.service.mfa.MfaChallengeService.class),
+                mock(com.resimanager.backoffice.controller.support.SesionService.class),
                 refreshTokenService);
-        ReflectionTestUtils.setField(loginController, "cookieSecure", false);
-        ReflectionTestUtils.setField(loginController, "accessTokenTtlMinutes", 30L);
-        ReflectionTestUtils.setField(loginController, "refreshTokenTtlSeconds", 604800L);
 
         RefreshController refreshController = new RefreshController(
                 refreshTokenService,

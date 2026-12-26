@@ -23,6 +23,9 @@ public class ApplicationStartupListener implements ApplicationListener<Applicati
     @Value("${spring.profiles.active:default}")
     private String activeProfile;
 
+    @Value("${app.api.docs-enabled:true}")
+    private boolean docsEnabled;
+
     private final DataSource dataSource;
 
     public ApplicationStartupListener(DataSource dataSource) {
@@ -60,8 +63,10 @@ public class ApplicationStartupListener implements ApplicationListener<Applicati
                     "  External:           http://" + hostAddress + ":" + serverPort + "\n" +
                     "  Host:               " + hostName + "\n" +
                     "  ------------------------------------------------------------------------------\n" +
-                    "  Scalar UI:          http://localhost:" + serverPort + "/scalar\n" +
-                    "  API Docs:           http://localhost:" + serverPort + "/v3/api-docs\n" +
+                    (docsEnabled
+                            ? "  Scalar UI:          http://localhost:" + serverPort + "/scalar\n" +
+                              "  API Docs:           http://localhost:" + serverPort + "/v3/api-docs\n"
+                            : "  API Docs:           disabled (API_DOCS_ENABLED=false)\n") +
                     "  ------------------------------------------------------------------------------\n" +
                     "  Actuator:           http://localhost:" + serverPort + "/actuator\n" +
                     "  Health:             http://localhost:" + serverPort + "/actuator/health\n" +

@@ -42,7 +42,7 @@ public class SimpleCORSFilter implements Filter {
         response.setHeader("Access-Control-Allow-Methods", "POST, GET, OPTIONS, DELETE, PUT, PATCH, HEAD");
         response.setHeader("Access-Control-Max-Age", "3600");
         response.setHeader("Access-Control-Allow-Headers", 
-            "Authorization, Content-Type, Accept, X-Requested-With, remember-me, X-XSRF-TOKEN, Cache-Control, Pragma, X-Perfil-Id");
+            "Authorization, Content-Type, Accept, X-Requested-With, remember-me, X-XSRF-TOKEN, Cache-Control, Pragma, X-Perfil-Id, X-Auth-Mode, X-Mfa-Device-Token");
         response.setHeader("Access-Control-Expose-Headers", "Content-Disposition, Authorization, X-Perfil-Id");
 
         // Handle preflight OPTIONS requests

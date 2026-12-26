@@ -1,5 +1,6 @@
 package com.resimanager.backoffice.controller;
 
+import com.resimanager.backoffice.controller.support.ClientAuthMode;
 import com.resimanager.backoffice.domain.model.Persona;
 import com.resimanager.backoffice.domain.model.ResultadoRotacionRefresh;
 import com.resimanager.backoffice.domain.port.in.RefreshTokenUseCase;
@@ -23,6 +24,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.CookieValue;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -73,8 +76,15 @@ public class RefreshController {
     @SecurityRequirements
     @PostMapping(REFRESH_PATH)
     public ResponseEntity<?> refrescar(
-            @CookieValue(name = REFRESH_COOKIE_NAME, required = false) String refreshToken,
+            @CookieValue(name = REFRESH_COOKIE_NAME, required = false) String refreshTokenCookie,
+            @RequestHeader(value = ClientAuthMode.HEADER, required = false) String authMode,
+            @RequestBody(required = false) RefreshRequest request,
             HttpServletResponse response) {
+
+        boolean bearerMode = ClientAuthMode.isBearer(authMode);
+        String refreshToken = refreshTokenCookie != null && !refreshTokenCookie.isBlank()
+                ? refreshTokenCookie
+                : (request != null ? request.refreshToken() : null);
 
         Optional<ResultadoRotacionRefresh> rotado = refreshTokenUseCase.rotar(refreshToken, null);
         if (rotado.isEmpty()) {
@@ -103,18 +113,27 @@ public class RefreshController {
 
         String accessToken = jwtService.generarTokenConContexto(userInfo, contexto, roles);
 
-        response.addCookie(accessCookie(accessToken));
-        response.addCookie(refreshCookie(resultado.refreshToken(), refreshTokenTtlSeconds));
+        if (!bearerMode) {
+            response.addCookie(accessCookie(accessToken));
+            response.addCookie(refreshCookie(resultado.refreshToken(), refreshTokenTtlSeconds));
+        }
 
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("token", accessToken);
         body.put("type", "Bearer");
+        body.put("accessTokenExpiresIn", accessTokenTtlMinutes * 60);
+        if (bearerMode) {
+            body.put("refreshToken", resultado.refreshToken());
+        }
         if (contexto != null) {
             body.put("contexto", contexto);
         }
 
         log.debug("Sesión renovada para persona {}", persona.getId());
         return ResponseEntity.ok(body);
+    }
+
+    public record RefreshRequest(String refreshToken) {
     }
 
     private Cookie accessCookie(String value) {

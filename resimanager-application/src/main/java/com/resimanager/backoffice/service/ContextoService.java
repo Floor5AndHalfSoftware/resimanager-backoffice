@@ -28,8 +28,10 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 @Service
@@ -171,6 +173,17 @@ public class ContextoService {
                     .build());
         }
         return contextos;
+    }
+
+    public Set<Integer> getPerfilIds(Integer personaId) {
+        Set<Integer> ids = new HashSet<>();
+        perfPersAdministradoraRepositoryPort.listarActivasPorPersonaId(personaId)
+                .forEach(p -> ids.add(p.getPpaPrfid().getId()));
+        perfPersConjuntoRepositoryPort.listarActivasPorPersonaId(personaId)
+                .forEach(p -> ids.add(p.getPpcPrfid().getId()));
+        perfPersZonaRepositoryPort.listarActivasPorPersonaId(personaId)
+                .forEach(p -> ids.add(p.getPerfilId()));
+        return ids;
     }
 
     public List<String> getRolesFromProfiles(Integer personaId) {

@@ -59,6 +59,7 @@ resimanager-backoffice/        # Parent POM (packaging pom)
 - **Rate limiting** de login con caché **Caffeine** (`loginAttempts`): máximo 5 intentos por usuario.
 - **Recuperación de contraseña**: `POST /v1/auth/forgot-password` (siempre `200`, anti-enumeración; envía enlace por **SMTP** si la cuenta existe) y `POST /v1/auth/reset-password` (token opaco de un solo uso, política de contraseña, cierra todas las sesiones). Token hasheado (SHA-256) en `password_reset_token`.
 - Cookies: `Path=/`, HttpOnly, `Secure`/`SameSite` configurables por `SECURITY_COOKIE_SECURE` (dev `false`/`Lax`, prod `true`/`None`).
+- **Modo nativo (`X-Auth-Mode: bearer`)**: los clientes Capacitor reciben `refreshToken` en el body (login/MFA/refresh/cambio de contexto) y lo envían en el body de `/v1/refresh`, `/v1/logout` y `/v1/contexto/cambiar`; no se emiten cookies. El dispositivo MFA de confianza viaja por `X-Mfa-Device-Token`.
 
 ## API (base `/v1`)
 
@@ -78,7 +79,7 @@ resimanager-backoffice/        # Parent POM (packaging pom)
 
 - **Paginación**: `{ data: [...], total, page, limit }` con `page` (1) y `limit` (25–50 según endpoint).
 - **Códigos**: 200, 201, 204, 400, 401, 403, 404, 409, 422, 429, 500.
-- **OpenAPI/Scalar**: `/scalar`, `/v3/api-docs`, `/swagger-ui.html`.
+- **OpenAPI/Scalar**: `/scalar`, `/v3/api-docs`, `/swagger-ui.html` (ocultos con `API_DOCS_ENABLED=false`; en perfil `dev` desactivados por defecto).
 
 ## Permisos (RBAC)
 
@@ -120,6 +121,7 @@ mvn test
 SPRING_PROFILES_ACTIVE=local
 SERVER_PORT=8080
 API_BASE_URL=http://localhost:8080
+API_DOCS_ENABLED=true                 # false oculta /v3/api-docs y /scalar
 
 DB_URL=jdbc:postgresql://<host>/<db>?sslmode=require&channel_binding=require
 DB_DRIVER=org.postgresql.Driver
@@ -183,9 +185,9 @@ mvn -pl resimanager-bootstrap spring-boot:run
 
 ## Despliegue
 
-- **Koyeb:** https://chilly-libbey-wtysoftware-aab36281.koyeb.app
+- **Railway:** servicio `ResiManagerAPI`, dominio `https://resimanager-api.proyectosofia.org` (puerto 8000; dominio Railway `resimanagerapi-production.up.railway.app`). Build con `Dockerfile`; Spring Boot respeta `PORT`. Deploy con `railway up` desde este repo.
 - **Base de datos:** Neon (PostgreSQL).
-- Requisitos de producción: `SECURITY_COOKIE_SECURE=true`, `DB_URL` de Neon y Flyway con `transactional-lock: true`. Verificar `GET /actuator/health`.
+- Requisitos de producción: `SECURITY_COOKIE_SECURE=true`, `DB_URL` de Neon, `FRONTEND_BASE_URL=https://resimanager-spa.proyectosofia.org`, `API_BASE_URL=https://resimanager-api.proyectosofia.org`, `API_DOCS_ENABLED=false` y Flyway con `transactional-lock: true`. Verificar `GET /actuator/health`.
 
 ## Estado del proyecto
 

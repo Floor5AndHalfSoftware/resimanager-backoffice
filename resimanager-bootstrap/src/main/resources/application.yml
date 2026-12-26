@@ -12,6 +12,7 @@ info:
 app:
   api:
     base-url: ${API_BASE_URL:http://localhost:8080}
+    docs-enabled: ${API_DOCS_ENABLED:true}
   frontend:
     base-url: ${FRONTEND_BASE_URL:http://localhost:5000}
   mail:
@@ -23,6 +24,14 @@ app:
     refresh-token-ttl-seconds: ${REFRESH_TOKEN_TTL_SECONDS:604800}
     password-reset-ttl-minutes: ${PASSWORD_RESET_TTL_MINUTES:30}
     password-min-length: ${PASSWORD_MIN_LENGTH:8}
+    mfa:
+      encryption-key: ${MFA_ENCRYPTION_KEY:}
+      required-perfiles: ${MFA_REQUIRED_PERFILES:1,2,3}
+      remember-device-days: ${MFA_REMEMBER_DEVICE_DAYS:30}
+      challenge-ttl-minutes: ${MFA_CHALLENGE_TTL_MINUTES:5}
+      max-attempts: ${MFA_MAX_ATTEMPTS:5}
+      lock-minutes: ${MFA_LOCK_MINUTES:15}
+      issuer: ${MFA_ISSUER:ResiManager}
 
 spring:
   mail:
@@ -86,14 +95,14 @@ spring:
 springdoc:
   api-docs:
     path: /v3/api-docs
-    enabled: true
+    enabled: ${app.api.docs-enabled}
   swagger-ui:
     enabled: false
   show-actuator: true
   use-management-port: false
 
 scalar:
-  enabled: true
+  enabled: ${app.api.docs-enabled}
   path: /scalar
   url: /v3/api-docs
   theme: deepSpace

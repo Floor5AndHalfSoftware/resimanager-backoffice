@@ -14,5 +14,6 @@ public record CambioContextoRequest(
     @NotNull(message = "El ID de la entidad es obligatorio")
     Integer entidadId,
     @NotNull(message = "El ID del perfil es obligatorio")
-    Integer perfilId
+    Integer perfilId,
+    String refreshToken
 ) {}

@@ -1,5 +1,6 @@
 package com.resimanager.backoffice.controller;
 
+import com.resimanager.backoffice.controller.support.ClientAuthMode;
 import com.resimanager.backoffice.domain.model.ContextoRefresh;
 import com.resimanager.backoffice.domain.model.ResultadoRotacionRefresh;
 import com.resimanager.backoffice.domain.port.in.RefreshTokenUseCase;
@@ -28,6 +29,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.LinkedHashMap;
 import java.util.Map;
 
 import static com.resimanager.backoffice.utils.Constants.ACCESS_COOKIE_NAME;
@@ -88,9 +90,13 @@ public class ContextoController {
     @PostMapping("/cambiar")
     public ResponseEntity<?> cambiarContexto(
             @Valid @RequestBody CambioContextoRequest request,
-            @CookieValue(name = REFRESH_COOKIE_NAME, required = false) String refreshTokenAnterior,
+            @CookieValue(name = REFRESH_COOKIE_NAME, required = false) String refreshTokenCookie,
+            @RequestHeader(value = ClientAuthMode.HEADER, required = false) String authMode,
             HttpServletResponse response) {
         try {
+            boolean bearerMode = ClientAuthMode.isBearer(authMode);
+            String refreshTokenAnterior = refreshTokenCookie != null && !refreshTokenCookie.isBlank()
+                    ? refreshTokenCookie : request.refreshToken();
             // Obtener la autenticación actual
             Authentication auth = SecurityContextHolder.getContext().getAuthentication();
             String username = auth.getName();
@@ -120,24 +126,32 @@ public class ContextoController {
 
             // Generar nuevo token con el contexto
             String newToken = jwtService.generateTokenWithContext(auth, userInfo, contextoActual);
-            response.addCookie(accessCookie(newToken));
+            if (!bearerMode) {
+                response.addCookie(accessCookie(newToken));
+            }
 
             // Rotar el refresh token con el nuevo contexto
             ContextoRefresh contextoRefresh = new ContextoRefresh(
                     contextoActual.tipo(), contextoActual.entidadId(), contextoActual.perfilId());
             ResultadoRotacionRefresh refresh = refreshTokenUseCase.rotar(refreshTokenAnterior, contextoRefresh)
                     .orElseGet(() -> refreshTokenUseCase.emitirNuevo(personaId, contextoRefresh));
-            response.addCookie(refreshCookie(refresh.refreshToken(), refreshTokenTtlSeconds));
+            if (!bearerMode) {
+                response.addCookie(refreshCookie(refresh.refreshToken(), refreshTokenTtlSeconds));
+            }
 
-            log.info("Contexto cambiado exitosamente para usuario {}: {} (Cookie Secure: {}, SameSite: {})",
-                    username, contextoActual, cookieSecure, cookieSecure ? "None" : "Lax");
+            log.info("Contexto cambiado exitosamente para usuario {}: {} (Bearer: {}, Cookie Secure: {})",
+                    username, contextoActual, bearerMode, cookieSecure);
 
             // Still return token in response for backward compatibility
-            return ResponseEntity.ok(Map.of(
-                    "token", newToken,
-                    "type", "Bearer",
-                    "contexto", contextoActual
-            ));
+            Map<String, Object> body = new LinkedHashMap<>();
+            body.put("token", newToken);
+            body.put("type", "Bearer");
+            body.put("contexto", contextoActual);
+            body.put("accessTokenExpiresIn", accessTokenTtlMinutes * 60);
+            if (bearerMode) {
+                body.put("refreshToken", refresh.refreshToken());
+            }
+            return ResponseEntity.ok(body);
 
         } catch (IllegalArgumentException e) {
             log.warn("Error al cambiar contexto: {}", e.getMessage());

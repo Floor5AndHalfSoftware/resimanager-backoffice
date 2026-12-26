@@ -11,5 +11,13 @@ public record LoginResponseJson(
     String type,
     String token,
     UserInfoDTO usuario,
-    List<ContextoDTO> contextosDisponibles
+    List<ContextoDTO> contextosDisponibles,
+    Long accessTokenExpiresIn,
+    Boolean mfaRequired,
+    Boolean mfaEnrollmentRequired,
+    String challengeToken,
+    String enrollmentToken,
+    List<String> methods,
+    String refreshToken,
+    String mfaDeviceToken
 ) {}

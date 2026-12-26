@@ -1,6 +1,9 @@
 package com.resimanager.backoffice.config.security.jwt;
 
 import com.resimanager.backoffice.service.JwtService;
+import com.resimanager.backoffice.utils.Constants;
+import io.jsonwebtoken.Jwts;
+import io.jsonwebtoken.security.Keys;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.http.Cookie;
 import org.junit.jupiter.api.AfterEach;
@@ -10,6 +13,10 @@ import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.core.context.SecurityContextHolder;
 
+import javax.crypto.SecretKey;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.util.Date;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
 
@@ -40,6 +47,26 @@ class JWTAuthorizationFilterTest {
         filter.doFilter(request, response, (rq, rs) -> { });
 
         assertThat(response.getStatus()).isEqualTo(401);
+        assertThat(response.getContentAsString()).contains("INVALID_TOKEN");
+    }
+
+    @Test
+    void tokenExpiradoDevuelve401ConCodigo() throws Exception {
+        SecretKey key = Keys.hmacShaKeyFor(MessageDigest.getInstance("SHA-512")
+                .digest(Constants.SUPER_SECRET_KEY.getBytes(StandardCharsets.UTF_8)));
+        String expirado = Jwts.builder()
+                .subject("juan")
+                .expiration(new Date(System.currentTimeMillis() - 60_000))
+                .signWith(key)
+                .compact();
+        MockHttpServletRequest request = new MockHttpServletRequest();
+        request.addHeader("Authorization", "Bearer " + expirado);
+        MockHttpServletResponse response = new MockHttpServletResponse();
+
+        filter.doFilter(request, response, (rq, rs) -> { });
+
+        assertThat(response.getStatus()).isEqualTo(401);
+        assertThat(response.getContentAsString()).contains("ACCESS_TOKEN_EXPIRED");
     }
 
     @Test

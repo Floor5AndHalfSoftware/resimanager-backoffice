@@ -12,6 +12,9 @@ public class Constants {
     public static final String FORGOT_PASSWORD_PATH = "/auth/forgot-password";
     public static final String RESET_PASSWORD_PATH = "/auth/reset-password";
     public static final String REGISTRO_PATH = "/registro";
+    public static final String MFA_VERIFY_PATH = "/auth/mfa/verify";
+    public static final String MFA_SETUP_PATH = "/auth/mfa/setup";
+    public static final String MFA_ENABLE_PATH = "/auth/mfa/enable";
 
     //Session cookies
     public static final String ACCESS_COOKIE_NAME = "jwt";
