@@ -18,6 +18,10 @@ public interface UsuarioUseCase {
 
     PerfilesUsuario obtenerPerfilesDeUsuario(Integer personaId);
 
+    Persona crearUsuario(String documento, String nombre, String apellido, String telefono,
+                         String email, String usuario, String password, Estatus estatus,
+                         String ejecutor, String estacion);
+
     Persona actualizarUsuario(Integer id, String nombre, String apellido, String telefono,
                               String email, Estatus estatus, String ejecutor, String estacion);
 

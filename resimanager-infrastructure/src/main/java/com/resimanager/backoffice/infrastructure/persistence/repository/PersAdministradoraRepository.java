@@ -33,4 +33,7 @@ public interface PersAdministradoraRepository extends JpaRepository<PersAdminist
      */
     @Query("SELECT pa FROM PersAdministradora pa WHERE pa.id.paAdmid = :admId AND pa.pASts = 'A' ORDER BY pa.id.paPerid")
     List<PersAdministradora> findActiveByAdmId(@Param("admId") Integer admId);
+
+    @Query("SELECT COALESCE(MAX(pa.paid), 0) + 1 FROM PersAdministradora pa")
+    Integer siguienteId();
 }

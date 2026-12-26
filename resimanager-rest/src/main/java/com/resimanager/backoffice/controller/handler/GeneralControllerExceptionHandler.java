@@ -10,6 +10,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.ResponseBody;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.Arrays;
 
@@ -24,6 +25,19 @@ public class GeneralControllerExceptionHandler {
         log.error(httpErrorInfoJson.toString());
         log.error(Arrays.toString(exception.getStackTrace()));
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(httpErrorInfoJson);
+    }
+
+    @ExceptionHandler(value = {ResponseStatusException.class})
+    @ResponseBody
+    public ResponseEntity<HttpErrorInfoJson> handleResponseStatusException(ResponseStatusException exception, HttpServletRequest request) {
+        HttpStatus status = HttpStatus.valueOf(exception.getStatusCode().value());
+        HttpErrorInfoJson body = FormatUtils.httpErrorInfoFormatted(status, request, exception);
+        if (status.is5xxServerError()) {
+            log.error(body.toString());
+        } else {
+            log.warn(body.toString());
+        }
+        return ResponseEntity.status(status).body(body);
     }
 
     @ExceptionHandler(value = {ServiceException.class})

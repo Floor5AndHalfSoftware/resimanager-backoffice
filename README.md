@@ -69,7 +69,7 @@ resimanager-backoffice/        # Parent POM (packaging pom)
 | Contexto | `POST /v1/contexto/cambiar` |
 | Menú | `GET /v1/menu/perfil` (header `X-Perfil-Id`) |
 | Dashboard | `GET /v1/dashboard/stats` |
-| Usuarios | `GET /v1/usuarios`, `GET/{id}`, `PUT/{id}`, `DELETE/{id}`, `GET/{id}/perfiles` |
+| Usuarios | `GET /v1/usuarios`, `POST /v1/usuarios`, `GET/{id}`, `PUT/{id}`, `DELETE/{id}`, `GET/{id}/perfiles` |
 | Perfiles | `GET /v1/perfiles`, `POST`, `GET/{id}`, `PUT/{id}`, `DELETE/{id}`, `POST/{id}/modulos`, `DELETE/{id}/modulos/{moduloId}` |
 | Módulos | `GET /v1/modulos` *(solo lectura)* |
 | Conjuntos | `GET`, `POST`, `GET/{id}`, `PUT/{id}`, `DELETE/{id}`, `GET/{id}/usuarios`, `POST|DELETE /v1/conjuntos/{conjId}/usuarios/{usuarioId}/perfiles[/{perfilId}]` |
@@ -79,7 +79,7 @@ resimanager-backoffice/        # Parent POM (packaging pom)
 
 - **Paginación**: `{ data: [...], total, page, limit }` con `page` (1) y `limit` (25–50 según endpoint).
 - **Códigos**: 200, 201, 204, 400, 401, 403, 404, 409, 422, 429, 500.
-- **OpenAPI/Scalar**: `/scalar`, `/v3/api-docs`, `/swagger-ui.html` (ocultos con `API_DOCS_ENABLED=false`; en perfil `dev` desactivados por defecto).
+- **OpenAPI/Scalar**: `/scalar`, `/v3/api-docs`, `/swagger-ui.html` (con `API_DOCS_ENABLED=false` un filtro HTTP devuelve 404 sin desactivar Springdoc/Scalar; en perfil `dev` ocultos por defecto).
 
 ## Permisos (RBAC)
 

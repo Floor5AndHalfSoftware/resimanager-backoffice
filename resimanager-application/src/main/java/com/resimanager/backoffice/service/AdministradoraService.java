@@ -6,6 +6,7 @@ import com.resimanager.backoffice.domain.model.PerfPersAdministradoraId;
 import com.resimanager.backoffice.domain.model.Perfil;
 import com.resimanager.backoffice.domain.model.PerfilSimple;
 import com.resimanager.backoffice.domain.model.PersAdministradora;
+import com.resimanager.backoffice.domain.model.PersAdministradoraId;
 import com.resimanager.backoffice.domain.model.Persona;
 import com.resimanager.backoffice.domain.model.ResultadoAsignacion;
 import com.resimanager.backoffice.domain.model.ResultadoPaginado;
@@ -140,11 +141,13 @@ public class AdministradoraService implements AdministradoraUseCase {
         administradoraRepositoryPort.buscarPorId(admId)
                 .orElseThrow(() -> new ResourceNotFoundException("Administradora no encontrada con ID: " + admId));
 
-        personaRepositoryPort.buscarPorId(usuarioId)
+        Persona usuario = personaRepositoryPort.buscarPorId(usuarioId)
                 .orElseThrow(() -> new ResourceNotFoundException("Usuario no encontrado con ID: " + usuarioId));
 
         Persona ejecutorEntidad = personaRepositoryPort.buscarPorUsuario(ejecutor)
                 .orElseThrow(() -> new ResourceNotFoundException("Usuario ejecutor no encontrado: " + ejecutor));
+
+        vincularPersonaAlAdministradora(admId, usuario, ejecutorEntidad, estacion);
 
         int asignados = 0;
         int reactivados = 0;
@@ -213,6 +216,37 @@ public class AdministradoraService implements AdministradoraUseCase {
         ppa.setPPAEstMod(estacion);
 
         perfPersAdministradoraRepositoryPort.guardar(ppa);
+    }
+
+    private void vincularPersonaAlAdministradora(Integer admId, Persona persona, Persona ejecutor, String estacion) {
+        Optional<PersAdministradora> existing = persAdministradoraRepositoryPort.buscarPorId(admId, persona.getId());
+        if (existing.isPresent()) {
+            PersAdministradora relacion = existing.get();
+            if (!"A".equals(relacion.getPASts())) {
+                relacion.setPASts("A");
+                relacion.setPaUsrmod(ejecutor);
+                relacion.setPAFchHorMod(OffsetDateTime.now());
+                relacion.setPAEstMod(estacion);
+                persAdministradoraRepositoryPort.guardar(relacion);
+            }
+            return;
+        }
+        PersAdministradoraId id = new PersAdministradoraId();
+        id.setPaAdmid(admId);
+        id.setPaPerid(persona.getId());
+
+        PersAdministradora relacion = new PersAdministradora();
+        relacion.setId(id);
+        relacion.setPaPerid(persona);
+        relacion.setPaid(persAdministradoraRepositoryPort.siguienteId());
+        relacion.setPASts("A");
+        relacion.setPaUsrcrea(ejecutor);
+        relacion.setPAFchHorCrea(OffsetDateTime.now());
+        relacion.setPAEstCrea(estacion);
+        relacion.setPaUsrmod(ejecutor);
+        relacion.setPAFchHorMod(OffsetDateTime.now());
+        relacion.setPAEstMod(estacion);
+        persAdministradoraRepositoryPort.guardar(relacion);
     }
 
     private Persona findEjecutor(String username) {

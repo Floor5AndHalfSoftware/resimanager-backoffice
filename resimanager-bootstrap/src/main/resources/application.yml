@@ -95,14 +95,14 @@ spring:
 springdoc:
   api-docs:
     path: /v3/api-docs
-    enabled: ${app.api.docs-enabled}
+    enabled: true
   swagger-ui:
     enabled: false
   show-actuator: true
   use-management-port: false
 
 scalar:
-  enabled: ${app.api.docs-enabled}
+  enabled: true
   path: /scalar
   url: /v3/api-docs
   theme: deepSpace

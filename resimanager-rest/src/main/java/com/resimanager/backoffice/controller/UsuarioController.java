@@ -5,6 +5,7 @@ import com.resimanager.backoffice.domain.model.Persona;
 import com.resimanager.backoffice.domain.model.ResultadoPaginado;
 import com.resimanager.backoffice.domain.model.enums.Estatus;
 import com.resimanager.backoffice.domain.port.in.UsuarioUseCase;
+import com.resimanager.backoffice.dto.CreateUsuarioRequest;
 import com.resimanager.backoffice.dto.UpdateUsuarioRequest;
 import com.resimanager.backoffice.dto.UsuarioDTO;
 import com.resimanager.backoffice.dto.UsuarioListResponse;
@@ -18,12 +19,14 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import jakarta.servlet.http.HttpServletRequest;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -81,6 +84,22 @@ public class UsuarioController {
         Persona persona = usuarioUseCase.obtenerUsuario(id)
                 .orElseThrow(() -> new com.resimanager.backoffice.exception.ResourceNotFoundException("Usuario no encontrado"));
         return ResponseEntity.ok(personaMapper.toDTO(persona));
+    }
+
+    @Operation(summary = "Crear usuario", description = "Crea una persona en el sistema (los perfiles/contexto se asignan después)")
+    @PostMapping
+    public ResponseEntity<UsuarioDTO> crearUsuario(
+            @Valid @RequestBody CreateUsuarioRequest request,
+            HttpServletRequest httpRequest
+    ) {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        Estatus estatus = (request.estatus() != null && !request.estatus().isBlank())
+                ? Estatus.desdeCodigo(request.estatus()) : null;
+        Persona persona = usuarioUseCase.crearUsuario(
+                request.documento(), request.nombre(), request.apellido(), request.telefono(),
+                request.email(), request.usuario(), request.password(), estatus,
+                auth.getName(), httpRequest.getRemoteAddr());
+        return ResponseEntity.status(HttpStatus.CREATED).body(personaMapper.toDTO(persona));
     }
 
     @Operation(summary = "Actualizar usuario")

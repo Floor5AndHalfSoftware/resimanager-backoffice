@@ -6,6 +6,7 @@ import com.resimanager.backoffice.domain.model.PerfPersConjuntoId;
 import com.resimanager.backoffice.domain.model.Perfil;
 import com.resimanager.backoffice.domain.model.PerfilSimple;
 import com.resimanager.backoffice.domain.model.PersConjunto;
+import com.resimanager.backoffice.domain.model.PersConjuntoId;
 import com.resimanager.backoffice.domain.model.Persona;
 import com.resimanager.backoffice.domain.model.ResultadoAsignacion;
 import com.resimanager.backoffice.domain.model.ResultadoPaginado;
@@ -146,11 +147,13 @@ public class ConjuntoService implements ConjuntoUseCase {
         conjuntoRepositoryPort.buscarPorId(conjId)
                 .orElseThrow(() -> new ResourceNotFoundException("Conjunto no encontrado con ID: " + conjId));
 
-        personaRepositoryPort.buscarPorId(usuarioId)
+        Persona usuario = personaRepositoryPort.buscarPorId(usuarioId)
                 .orElseThrow(() -> new ResourceNotFoundException("Usuario no encontrado con ID: " + usuarioId));
 
         Persona ejecutorEntidad = personaRepositoryPort.buscarPorUsuario(ejecutor)
                 .orElseThrow(() -> new ResourceNotFoundException("Usuario ejecutor no encontrado: " + ejecutor));
+
+        vincularPersonaAlConjunto(conjId, usuario, ejecutorEntidad, estacion);
 
         int asignados = 0;
         int reactivados = 0;
@@ -218,6 +221,37 @@ public class ConjuntoService implements ConjuntoUseCase {
         ppc.setPPCEstMod(estacion);
 
         perfPersConjuntoRepositoryPort.guardar(ppc);
+    }
+
+    private void vincularPersonaAlConjunto(Integer conjId, Persona persona, Persona ejecutor, String estacion) {
+        Optional<PersConjunto> existing = persConjuntoRepositoryPort.buscarPorId(conjId, persona.getId());
+        if (existing.isPresent()) {
+            PersConjunto relacion = existing.get();
+            if (!"A".equals(relacion.getPCSts())) {
+                relacion.setPCSts("A");
+                relacion.setPcUsrmod(ejecutor);
+                relacion.setPCFchHorMod(OffsetDateTime.now());
+                relacion.setPCEstMod(estacion);
+                persConjuntoRepositoryPort.guardar(relacion);
+            }
+            return;
+        }
+        PersConjuntoId id = new PersConjuntoId();
+        id.setPcConjid(conjId);
+        id.setPcPerid(persona.getId());
+
+        PersConjunto relacion = new PersConjunto();
+        relacion.setId(id);
+        relacion.setPcPerid(persona);
+        relacion.setPcid(persConjuntoRepositoryPort.siguienteId());
+        relacion.setPCSts("A");
+        relacion.setPcUsrcrea(ejecutor);
+        relacion.setPCFchHorCrea(OffsetDateTime.now());
+        relacion.setPCEstCrea(estacion);
+        relacion.setPcUsrmod(ejecutor);
+        relacion.setPCFchHorMod(OffsetDateTime.now());
+        relacion.setPCEstMod(estacion);
+        persConjuntoRepositoryPort.guardar(relacion);
     }
 
     private Persona findEjecutor(String username) {

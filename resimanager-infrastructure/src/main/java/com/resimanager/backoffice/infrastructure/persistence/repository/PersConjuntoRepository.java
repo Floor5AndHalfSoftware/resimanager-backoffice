@@ -33,4 +33,7 @@ public interface PersConjuntoRepository extends JpaRepository<PersConjunto, Pers
      */
     @Query("SELECT pc FROM PersConjunto pc WHERE pc.id.pcConjid = :conjId AND pc.pCSts = 'A' ORDER BY pc.id.pcPerid")
     List<PersConjunto> findActiveByConjId(@Param("conjId") Integer conjId);
+
+    @Query("SELECT COALESCE(MAX(pc.pcid), 0) + 1 FROM PersConjunto pc")
+    Integer siguienteId();
 }
